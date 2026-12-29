@@ -1,0 +1,22 @@
+# Apps Script project links and local credentials
+.clasp*.json
+.clasprc*
+.env
+.env.*
+*.pem
+*.key
+*credentials*.json
+*token*.json
+
+# Private Sheets snapshots and local settings
+*.csv
+*.tsv
+!config.example.tsv
+*.xlsx
+*.ods
+*.local.*
+private/
+exports/
+*.log
+.DS_Store
+node_modules/
