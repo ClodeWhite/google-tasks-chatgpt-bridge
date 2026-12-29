@@ -6,7 +6,9 @@
 
 Use a dedicated, private spreadsheet. The snapshot includes notes, links, completed tasks, hidden tasks and tasks assigned to you. Anyone who can read the workbook can read the snapshot. Editors can also request a sync and may be able to modify its bound script.
 
-This design uses a web app that accepts anonymous requests and runs as its deployer. The nonce limits replay. It does not identify the caller. Even rejected traffic can consume Google quotas. If your organization disallows this deployment mode, stop here.
+This design uses a web app that accepts anonymous requests and runs as its deployer. The nonce limits replay. It does not identify the caller. Even rejected traffic can consume Google quotas. If your organization disallows this deployment mode, use the offline demo only.
+
+Keep the workbook, project and endpoint within your own account. A nonce can appear in request logs. Clearing the import formula does not erase revision history. Never use real requests or task exports as examples. The public source and the offline demo need no access to your deployment.
 
 ## Install
 
@@ -26,6 +28,10 @@ Use synthetic tasks in a test account if possible. A refresh copies **all** acce
 - [ ] Confirm the same request reaches `DONE` and passes the [freshness checks](protocol.md#verify-before-reporting). The endpoint response must contain only status and time.
 - [ ] Check that the import formula and its output disappear and that only `IDLE` remains in `Control!A2:F3`. Reopening the spreadsheet should not trigger another request.
 
+## Upgrade within 1.2
+
+Keep the private configuration and script properties. Copy the updated `Code.gs` into the bound editor, save and deploy a new version of the existing web app. Complete the checklist above. Source changes on GitHub have no effect on an existing deployment until you update it.
+
 ## Upgrade from 1.1
 
 Keep your working deployment until you have tested the new code. Back up the current script and note the deployment version privately. With `Control` idle, update the source and merge the example manifest into your existing project, preserving the local time zone and unrelated settings. Run step 3 to bind the ID. A previous inline ID is no longer used.
@@ -34,4 +40,4 @@ The 1.1 sheet layout still works. If updating the caller instructions, preserve 
 
 ## Before sharing a copy
 
-Keep deployment links, spreadsheet or script IDs, request values, task exports, screenshots and logs out of the repository. The ignore rules cover common local files only. Review file contents **and Git history**, including author and committer emails. Use a [GitHub noreply address](https://docs.github.com/en/account-and-profile/reference/email-addresses-reference) for public commits.
+Keep deployment links, spreadsheet or script IDs, request values, task exports, screenshots and logs out of the repository. The ignore rules cover common local files only. Review file contents **and Git history**, including author and committer emails. Choose a contact address you are comfortable publishing or use a [GitHub noreply address](https://docs.github.com/en/account-and-profile/reference/email-addresses-reference).

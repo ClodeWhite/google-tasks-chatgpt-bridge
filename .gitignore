@@ -5,11 +5,20 @@
 .env.*
 *.pem
 *.key
+*.p12
+*.pfx
+secrets/
+client_secret*.json
+service-account*.json
 *credentials*.json
 *token*.json
 
 # Private Sheets snapshots and local settings
 *.csv
+*.xls
+[Tt]asks*.json
+[Cc]ontrol*.json
+config.json
 *.tsv
 !config.example.tsv
 *.xlsx

@@ -1,101 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
-import { randomBytes } from 'node:crypto';
-
-const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
-const source = read('Code.gs');
-const now = Date.UTC(2025, 0, 2, 4);
-const iso = (offset = 0) => new Date(now + offset).toISOString();
-class Clock extends Date {
-  constructor(...args) { super(...(args.length ? args : [now])); }
-  static now() { return now; }
-}
-
-// Model the Apps Script boundaries only. No network, credentials or live tasks.
-function fixture() {
-  const nonce = randomBytes(16).toString('hex');
-  const row = [nonce, 'PENDING', iso(), 'ok'];
-  const state = {
-    row, nonce, bound: true, busy: false, releases: 0, opens: 0, calls: 0,
-    transitions: [], formulas: ['', '', ''], snapshot: [], capacity: 2,
-    lists: () => ({ items: [{ id: 'list' }] }),
-    tasks: () => ({ items: [{ id: 'a', title: 'Example' }] }),
-  };
-  const control = {
-    getLastRow: () => row.length ? 2 : 0,
-    getRange(range) {
-      if (range === 'A1:F2') return { setValues([header, init]) {
-        state.header = Array.from(header);
-        row.push(...init);
-      } };
-      if (range === 'B2') return { setValue(value) {
-        row[1] = value;
-        state.transitions.push(value);
-      } };
-      if (range === 'D2') return { getFormula: () => state.trigger || '' };
-      assert.match(range, /^A2:[BCD]2$/);
-      return {
-        getValues: () => [row.slice(0, range.charCodeAt(3) - 64)],
-        getFormulas: () => [state.formulas],
-      };
-    },
-  };
-  const tasks = {
-    getLastRow: () => state.snapshot.length,
-    getMaxRows: () => state.capacity,
-    insertRowsAfter(start, count) {
-      assert.equal(start, state.capacity);
-      state.capacity += count;
-    },
-    getRange(r, c, height, width) {
-      return {
-        getValues: () => [state.snapshot[0]],
-        setValues(rows) {
-          assert.deepEqual([r, c, height, width], [1, 1, rows.length, 15]);
-          assert.ok(rows.length <= state.capacity && rows.every(v => v.length === width));
-          state.snapshot = structuredClone(rows);
-        },
-        setNumberFormat() {},
-      };
-    },
-  };
-  const tabs = { Control: control, Tasks: tasks, config: {} };
-  state.tabs = tabs;
-  const book = { getId: () => 'bound', getSheetByName: name => tabs[name] };
-  const globals = {
-    Date: Clock,
-    LockService: { getScriptLock: () => ({
-      tryLock: () => !state.busy, releaseLock: () => state.releases++,
-    }) },
-    PropertiesService: { getScriptProperties: () => ({
-      getProperty: key => key === 'SPREADSHEET_ID' && state.bound ? 'bound' : null,
-      setProperty(key, value) {
-        assert.deepEqual([key, value], ['SPREADSHEET_ID', 'bound']);
-        state.bound = true;
-      },
-    }) },
-    SpreadsheetApp: {
-      getActiveSpreadsheet: () => book,
-      openById(id) { state.opens++; assert.equal(id, 'bound'); return book; },
-      flush() {},
-    },
-    Tasks: {
-      Tasklists: { list(opts) { state.calls++; return state.lists(opts); } },
-      Tasks: { list: (id, opts) => state.tasks(id, opts) },
-    },
-    ContentService: {
-      MimeType: { CSV: 'csv' },
-      createTextOutput: text => ({ setMimeType(type) { assert.equal(type, 'csv'); return text; } }),
-    },
-  };
-  runInNewContext(source, globals, { filename: 'Code.gs' });
-  state.get = (key = nonce) => globals.doGet({ parameter: { nonce: key } });
-  state.doGet = globals.doGet;
-  state.manual = globals.syncGoogleTasks;
-  return state;
-}
+import { fixture, iso, now, read } from '../demo/fixture.mjs';
 
 test('first editor run initializes an empty Control tab and binds the spreadsheet', () => {
   const f = fixture();
@@ -161,7 +66,7 @@ test('busy, uninitialized and missing Control return status only', () => {
 
 test('120-second boundary succeeds once and CSV contains only status and time', () => {
   const f = fixture();
-  f.row[2] = new Clock(now - 120000);
+  f.row[2] = new f.Clock(now - 120000);
   assert.equal(f.get(), 'ok,status,syncedAt\ntrue,synced,' + iso());
   assert.match(f.get(), /unauthorized_or_expired/);
   assert.deepEqual(f.transitions, ['RUNNING', 'DONE']);
@@ -237,11 +142,43 @@ test('an unrelated Tasks sheet is never overwritten', () => {
   assert.equal(f.calls, 0);
 });
 
-test('a changed request cannot inherit DONE or ERROR from the prior execution', () => {
+test('a replaced request cannot publish over the old snapshot or finalize a new request', () => {
+  for (const change of [f => { f.row[0] = 'replacement'; }, f => { f.row[1] = 'PENDING'; }]) {
+    const f = fixture();
+    f.tasks = () => {
+      change(f);
+      return { items: [{ id: 'one' }, { id: 'two' }] };
+    };
+    assert.match(f.get(), /false,error,/);
+    assert.equal(f.writes, 0);
+    assert.equal(f.capacity, 2);
+    assert.deepEqual(f.transitions, ['RUNNING']);
+    assert.equal(f.releases, 1);
+  }
+});
+
+test('a manual refresh yields to a new request received during pagination', () => {
   const f = fixture();
-  f.tasks = () => { f.row[0] = 'replacement'; return {}; };
-  assert.match(f.get(), /false,error,/);
-  assert.deepEqual(f.transitions, ['RUNNING']);
+  f.row.splice(0, 4, '', 'IDLE', '', '');
+  f.tasks = () => { f.row.splice(0, 4, f.nonce, 'PENDING', iso(), 'ok'); return {}; };
+  assert.throws(f.manual, /changed/);
+  assert.equal(f.writes, 0);
+  assert.equal(f.row[1], 'PENDING');
+  assert.equal(f.releases, 1);
+});
+
+test('an invalid page or a repeated page token fails without replacing data', () => {
+  for (const response of [{ items: null }, { items: {} }, { nextPageToken: 'repeat' }]) {
+    const f = fixture();
+    f.lists = () => {
+      if (f.calls > 2) throw new Error('Repeated token was not detected');
+      return response;
+    };
+    assert.match(f.get(), /false,error,/);
+    assert.equal(f.writes, 0);
+    assert.ok(f.calls <= 2);
+    assert.deepEqual(f.transitions, ['RUNNING', 'ERROR']);
+  }
 });
 
 test('public template has a blank destination and a literal formula at B6', () => {

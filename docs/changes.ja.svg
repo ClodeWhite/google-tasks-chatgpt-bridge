@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="336" viewBox="0 0 960 336" role="img" aria-labelledby="title desc" xml:lang="ja" font-family="Inter, Arial, 'Noto Sans CJK JP', 'Yu Gothic', sans-serif">
+  <title id="title">3件のまま、1件が入れ替わる</title>
+  <desc id="desc">会議室の予約が一覧から消え、マイクのテストが加わった。ほかの2件は変わらない。</desc>
+  <rect width="960" height="336" rx="20" fill="#11243a"/>
+  <path d="M34 38h18m-6-6 6 6-6 6M52 53H34m6-6-6 6 6 6" stroke="#50e5b9" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="70" y="55" fill="#f8fbff" font-size="26" font-weight="700">3件のまま、1件が入れ替わる</text>
+  <text x="928" y="52" text-anchor="end" fill="#b9cee0" font-weight="700" letter-spacing="1.5" font-size="16">サンプルデータ</text>
+  <g transform="translate(32 82)">
+    <rect width="408" height="222" rx="15" fill="#fff"/>
+    <text x="20" y="36" fill="#19283b" font-size="22" font-weight="700">同期前  ·  3 件</text>
+    <text x="388" y="35" fill="#455970" font-size="17" text-anchor="end">04:00 UTC</text>
+    <path stroke="#d6dee8" d="M0 54h408M20 108h368"/>
+    <g font-size="20" fill="#2f4056">
+      <text x="67" y="90">議題を送る</text>
+      <text x="67" y="144">スライドを確認</text>
+    </g>
+    <g fill="#edf2f7">
+      <rect x="19" y="66" width="32" height="32" rx="7"/>
+      <rect x="19" y="120" width="32" height="32" rx="7"/>
+    </g>
+    <g fill="#435b73" font-size="17" font-weight="700" text-anchor="middle">
+      <text x="35" y="88">A</text>
+      <text x="35" y="142">B</text>
+    </g>
+    <rect x="8" y="162" width="392" height="52" rx="10" fill="#ffebe3"/>
+    <rect x="19" y="172" width="32" height="32" rx="7" fill="#c54b31"/>
+    <text x="35" y="194" font-size="17" text-anchor="middle" font-weight="700" fill="white">C</text>
+    <g font-weight="700" fill="#a03420">
+      <text x="67" y="196" font-size="20">会議室を予約</text>
+      <text x="386" y="194" font-size="16" text-anchor="end">− 前回のみ</text>
+    </g>
+  </g>
+  <g transform="translate(520 82)">
+    <rect width="408" height="222" rx="15" fill="#fff"/>
+    <text x="20" y="36" fill="#19283b" font-size="22" font-weight="700">同期後  ·  3 件</text>
+    <text x="388" y="35" fill="#455970" font-size="17" text-anchor="end">04:01 UTC</text>
+    <path stroke="#d6dee8" d="M0 54h408M20 108h368"/>
+    <g font-size="20" fill="#2f4056">
+      <text x="67" y="90">議題を送る</text>
+      <text x="67" y="144">スライドを確認</text>
+    </g>
+    <g fill="#edf2f7">
+      <rect x="19" y="66" width="32" height="32" rx="7"/>
+      <rect x="19" y="120" width="32" height="32" rx="7"/>
+    </g>
+    <g fill="#435b73" font-size="17" font-weight="700" text-anchor="middle">
+      <text x="35" y="88">A</text>
+      <text x="35" y="142">B</text>
+    </g>
+    <rect x="8" y="162" width="392" height="52" rx="10" fill="#d5f9e7"/>
+    <rect x="19" y="172" width="32" height="32" rx="7" fill="#107957"/>
+    <text x="35" y="194" font-size="17" text-anchor="middle" font-weight="700" fill="white">D</text>
+    <g font-weight="700" fill="#056345">
+      <text x="67" y="196" font-size="20">マイクをテスト</text>
+      <text x="386" y="194" font-size="16" text-anchor="end">+ 今回のみ</text>
+    </g>
+  </g>
+  <circle cx="480" cy="193" r="22" fill="#23435c"/>
+  <path d="M470 193h20m-8-8 8 8-8 8" stroke="#d5ecff" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

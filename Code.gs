@@ -24,11 +24,10 @@ function syncGoogleTasks() {
     if (control.getLastRow() === 0) {
       control.getRange('A1:F2').setValues([CONTROL_HEADERS, ['', 'IDLE', '', '', '', '']]);
     }
-    const [nonce, status, time, trigger] = control.getRange('A2:D2').getValues()[0];
-    if (status !== 'IDLE' || nonce || time || trigger || control.getRange('D2').getFormula()) {
+    if (!isIdle_(control)) {
       throw new Error('Control must be idle and clear before manual sync.');
     }
-    const count = writeSnapshot_(book);
+    const count = writeSnapshot_(book, () => isIdle_(control));
     SpreadsheetApp.flush();
     PropertiesService.getScriptProperties().setProperty('SPREADSHEET_ID', book.getId());
     return count;
@@ -66,7 +65,7 @@ function doGet(e) {
     control.getRange('B2').setValue('RUNNING');
     claimed = true;
     SpreadsheetApp.flush();
-    writeSnapshot_(book);
+    writeSnapshot_(book, () => ownsRequest_(control, nonce));
     SpreadsheetApp.flush();
     if (!finish_(control, nonce, 'DONE')) return csv_(false, 'error');
     return csv_(true, 'synced', new Date().toISOString());
@@ -92,10 +91,19 @@ function isFresh_(value) {
   return Number.isFinite(age) && age >= 0 && age <= NONCE_TTL_MS;
 }
 
-// A script lock serializes executions. A Sheets editor can still change the row.
-function finish_(control, nonce, state) {
+function isIdle_(control) {
+  const [nonce, status, time, trigger] = control.getRange('A2:D2').getValues()[0];
+  return status === 'IDLE' && nonce === '' && time === '' && trigger === '' &&
+    !control.getRange('D2').getFormula();
+}
+
+function ownsRequest_(control, nonce) {
   const [current, status] = control.getRange('A2:B2').getValues()[0];
-  if (current !== nonce || status !== 'RUNNING') return false;
+  return current === nonce && status === 'RUNNING';
+}
+
+function finish_(control, nonce, state) {
+  if (!ownsRequest_(control, nonce)) return false;
   control.getRange('B2').setValue(state);
   SpreadsheetApp.flush();
   return true;
@@ -107,7 +115,7 @@ function csv_(ok, status, syncedAt = '') {
   ).setMimeType(ContentService.MimeType.CSV);
 }
 
-function writeSnapshot_(book) {
+function writeSnapshot_(book, mayWrite) {
   const sheet = book.getSheetByName('Tasks');
   if (!sheet) throw new Error('Missing Tasks tab.');
   const last = sheet.getLastRow();
@@ -139,6 +147,9 @@ function writeSnapshot_(book) {
     });
   });
 
+  // The lock excludes other script executions, but independent editors can
+  // change the request during pagination. Recheck before mutating the grid.
+  if (!mayWrite()) throw new Error('Request changed during refresh.');
   const count = rows.length - 1;
   const capacity = sheet.getMaxRows();
   if (rows.length > capacity) sheet.insertRowsAfter(capacity, rows.length - capacity);
@@ -154,11 +165,22 @@ function writeSnapshot_(book) {
 }
 
 function forEachPage_(fetchPage, visit) {
+  const seen = new Set();
   let pageToken;
   do {
     const page = fetchPage(pageToken ? { pageToken } : {});
+    if (!page || typeof page !== 'object' || Array.isArray(page) ||
+        (page.items !== undefined && !Array.isArray(page.items))) {
+      throw new Error('Invalid page from Tasks.');
+    }
     for (const item of page.items || []) visit(item);
     pageToken = page.nextPageToken;
+    if (pageToken) {
+      if (typeof pageToken !== 'string' || seen.has(pageToken)) {
+        throw new Error('Invalid pagination token.');
+      }
+      seen.add(pageToken);
+    }
   } while (pageToken);
 }
 

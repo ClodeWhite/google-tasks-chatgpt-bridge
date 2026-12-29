@@ -1,44 +1,35 @@
 # Google Tasks → ChatGPT Bridge
 
-[日本語](README.ja.md) · [Setup](docs/setup.md) · [Sync protocol](docs/protocol.md) · [Changelog](CHANGELOG.md)
+**[日本語で読む](README.ja.md)** · [Setup](docs/setup.md) · [How it works](docs/protocol.md) · [Changes in 1.2.1](CHANGELOG.md)
 
-Ask ChatGPT what changed in Google Tasks. The bridge refreshes a private Google Sheet on demand and gives the caller a way to prove the snapshot is fresh. It reads Google Tasks without changing them. No dedicated server or scheduled job is required.
+Ask ChatGPT **“What changed in my Google Tasks?”** The bridge refreshes a private Google Sheet on demand. The caller checks that the result is fresh before reporting changes. Google Tasks stays read-only. No dedicated server or scheduled polling is required.
 
-> Find **Google Tasks ChatGPT Bridge** in Google Drive. Follow its `config` to refresh Google Tasks. Verify the sync time, then show what changed and the total count. If you cannot verify the refresh, say so.
+![Offline example. Three tasks before and after. Book a room leaves the list and Test the mic joins it.](docs/changes.svg)
 
-## Why verify a refresh?
+## Why I built it
 
-A successful spreadsheet read can return yesterday's tasks. Even a correct count can hide changes. If one task leaves a list and another joins it, the count stays the same. The caller compares **list ID + task ID** before and after the refresh, so it can report both changes.
+A new chat once gave me an answer from a three-day-old spreadsheet. It could read the tasks, but it had missed the refresh step. I moved the [instructions](config.example.tsv) into the private workbook so a new chat could find them without relying on chat history.
 
-```mermaid
-sequenceDiagram
-    participant C as ChatGPT
-    participant S as Private Sheet
-    participant A as Apps Script
-    participant T as Google Tasks
-    C->>S: Read config, previous IDs and sync time
-    C->>S: Write one-time request and IMPORTDATA
-    S->>A: Request refresh
-    A->>A: Check nonce, state and age under lock
-    A->>T: List tasks across all pages
-    T-->>A: Task records
-    A->>S: Replace snapshot, then mark DONE
-    A-->>S: Status and completion time only
-    C->>S: Verify request and snapshot, read changes, restore IDLE
+Two checks make the answer useful.
+
+- **Is it current?** The caller matches the request ID, completion state and snapshot time. If the sheet still holds old rows, it withholds the result even when the state says `DONE`.
+- **What changed?** Comparing list and task IDs catches changes that a count misses. A title edit keeps the same identity. A missing ID can mean the task moved or became inaccessible.
+
+## Try it offline
+
+From a local copy, run these commands with Node.js 22 or newer. No accounts, credentials or package installation are needed.
+
+```sh
+node demo/run.mjs
+node --test
 ```
 
-## What runs where
+The [demo](demo/run.mjs) runs [Code.gs](Code.gs) against simulated Google services. It reproduces the example above and then gives the [reference client](demo/verify.mjs) a cached snapshot to reject. The [tests](test/) also cover replay, concurrent edits, pagination failures and empty lists.
 
-| Component | Responsibility |
-| --- | --- |
-| [Apps Script](Code.gs) | Fetches active, completed, hidden and assigned tasks. Excludes deleted tasks. Replaces the previous snapshot. |
-| [Private configuration](config.example.tsv) | Keeps the endpoint and calling instructions available to a new conversation. The published template leaves the endpoint blank. |
-| ChatGPT or another Sheets client | Writes the request, checks the nonce and timestamps, compares IDs and removes the trigger formula. |
+## Use it with ChatGPT
 
-**Requirements** · A private spreadsheet, an account that permits an anonymous Apps Script web app, and a client that can find, read and write Sheets **including formulas**. The endpoint runs as the deployer. Keep the workbook private and use one caller at a time. [Setup and security notes](docs/setup.md)
+After [setup](docs/setup.md), start a new chat with a connector that can search Drive and write Sheets formulas.
 
-## Validation
+> Find Google Tasks ChatGPT Bridge in Google Drive. Follow its config to refresh Google Tasks. Verify the sync time, then report additions, removals and the total. If you cannot verify the refresh, say so.
 
-Run `node --test` with Node.js 22 or newer. The [tests](test/bridge.test.mjs) use simulated Google services and synthetic tasks. No credentials or package installation are needed.
-
-The [live checklist](docs/setup.md#verify-a-deployment) covers connector access, a fresh timestamp, an unchanged count with changed IDs, and cleanup. The [changelog](CHANGELOG.md) separates live observations from offline coverage.
+The web app accepts anonymous requests and runs as its deployer. Only status and timing leave the endpoint. Keep the sheet and deployment URL private and use one caller at a time. [Access and limitations](docs/setup.md#before-you-start)

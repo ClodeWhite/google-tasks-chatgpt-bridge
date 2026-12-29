@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1 · 2026-12-30
+
+- Recheck the control row before writing the snapshot. A request replaced during pagination now stops before modifying the task grid. The sheet layout and protocol remain unchanged.
+- Stop on malformed results and repeated page tokens. Add regression tests for these failure paths.
+- Add a [runnable offline example](demo/run.mjs), a [reference client](demo/verify.mjs) and illustrated English and Japanese guides. The example demonstrates a changed task set with an unchanged count, then rejects cached rows.
+
+The example uses synthetic data. [Live verification](docs/setup.md#verify-a-deployment) is a separate step for each deployment.
+
 ## 1.2.0 · 2026-12-30
 
 The spreadsheet protocol remains **1.1**. [Existing installations](docs/setup.md#upgrade-from-11) need an editor run and a new deployment version to adopt these source changes.

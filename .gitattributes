@@ -1,0 +1,2 @@
+# Highlight Apps Script files using GitHub's JavaScript grammar.
+*.gs linguist-language=JavaScript
