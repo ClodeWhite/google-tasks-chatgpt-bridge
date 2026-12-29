@@ -1,19 +1,23 @@
 # Google Tasks → ChatGPT Bridge
 
-**[日本語で読む](README.ja.md)** · [Setup](docs/setup.md) · [How it works](docs/protocol.md) · [Changes in 1.2.1](CHANGELOG.md)
+**[日本語で読む](README.ja.md)** · [Development notes](docs/development.md) · [Setup](docs/setup.md) · [How it works](docs/protocol.md) · [Changelog](CHANGELOG.md)
 
-Ask ChatGPT **“What changed in my Google Tasks?”** The bridge refreshes a private Google Sheet on demand. The caller checks that the result is fresh before reporting changes. Google Tasks stays read-only. No dedicated server or scheduled polling is required.
+**“What changed in Google Tasks since I last checked?”** I built this bridge so I can ask ChatGPT that question even in a new conversation. Apps Script refreshes a private Google Sheet on demand, with no dedicated server or scheduled polling. The chat checks the sync time before reporting changes. Google Tasks stays read-only.
+
+I made **50+ sync attempts** across chats by the time I published the project. For the release check, I varied the conditions in my own setup. **All 10 manual syncs succeeded.** [What I tested](docs/development.md#manual-checks)
 
 ![Offline example. Three tasks before and after. Book a room leaves the list and Test the mic joins it.](docs/changes.svg)
 
-## Why I built it
+## What I learned from using it
 
-A new chat once gave me an answer from a three-day-old spreadsheet. It could read the tasks, but it had missed the refresh step. I moved the [instructions](config.example.tsv) into the private workbook so a new chat could find them without relying on chat history.
+A new chat could read my task list even though the last sync was **three days old**. It had missed the refresh step. I moved the [instructions](config.example.tsv) into the private workbook so each chat could find them without relying on earlier conversations.
 
-Two checks make the answer useful.
+- **Can I trust this update?** The chat checks the request ID, completion state and sync time. If the rows are old, it withholds the result even when the state says `DONE`.
+- **Did anything change?** In one check, a task appeared and another disappeared. The total stayed the same. Comparing list and task IDs caught both changes. A title edit alone keeps the same identity.
 
-- **Is it current?** The caller matches the request ID, completion state and snapshot time. If the sheet still holds old rows, it withholds the result even when the state says `DONE`.
-- **What changed?** Comparing list and task IDs catches changes that a count misses. A title edit keeps the same identity. A missing ID can mean the task moved or became inaccessible.
+## My role
+
+I chose the architecture, when to sync and how to verify the result. I configured the deployment, reviewed privacy risks, simplified parts of the code and tested changes across chats. I used generative AI to compare approaches and draft much of the code, tests and documentation. [Why I chose Sheets and skipped scheduled polling](docs/development.md#decisions-i-made)
 
 ## Try it offline
 
